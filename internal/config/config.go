@@ -86,6 +86,15 @@ func (c *Config) Target() string {
 	return c.TLSMode.String() + "://" + c.Address
 }
 
+// Host is the server's host name or IP, without the port.
+func (c *Config) Host() string {
+	host, _, err := net.SplitHostPort(c.Address)
+	if err != nil {
+		return "" // cannot happen: Parse only accepts host:port
+	}
+	return host
+}
+
 // String redacts the password so that logging a Config -- with %v, %s, or by
 // accident inside a wrapped error -- cannot leak it. Without this, the zero
 // effort path (`log.Infof("%v", cfg)`) is the one that leaks, which is exactly
