@@ -86,6 +86,11 @@ matching the SFTP binding's shape.
 
 **`delete`** — `fileName` is required. Responds HTTP 200 with an empty body.
 
+Every successful operation also responds with a `serverAddress` metadata field:
+the host name from `address`, without the port and never with credentials. The
+caller only knows the component's name, so this lets its trace say which server
+that was.
+
 
 ### Writing through a temp name
 

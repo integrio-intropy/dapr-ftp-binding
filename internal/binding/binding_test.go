@@ -89,6 +89,27 @@ func TestCreateRoundTrip(t *testing.T) {
 	}
 }
 
+func TestEveryOperationNamesTheServerWithoutItsPort(t *testing.T) {
+	b := newBinding(t, fake.NewBackend(), map[string]string{"address": "ftp.example.com:2121"})
+
+	// In order: get, list and delete need the file create leaves behind.
+	for _, op := range []bindings.OperationKind{
+		bindings.CreateOperation, bindings.GetOperation, bindings.ListOperation, bindings.DeleteOperation,
+	} {
+		md := map[string]string{"fileName": "a.txt"}
+		if op == bindings.ListOperation {
+			md = nil
+		}
+		resp, err := invoke(t, b, op, []byte("hello"), md)
+		if err != nil {
+			t.Fatalf("%s: %v", op, err)
+		}
+		if got := resp.Metadata["serverAddress"]; got != "ftp.example.com" {
+			t.Errorf("%s: serverAddress = %q, want ftp.example.com", op, got)
+		}
+	}
+}
+
 func TestGetReturnsRawBytes(t *testing.T) {
 	backend := fake.NewBackend()
 	backend.Put("/upload/a.txt", []byte("contents"))

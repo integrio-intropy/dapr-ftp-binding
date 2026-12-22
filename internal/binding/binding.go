@@ -27,6 +27,9 @@ import (
 const (
 	metadataFileName = "fileName"
 
+	// Response metadata key, from the file binding contract in dapr-smb-binding.
+	metadataServerAddress = "serverAddress"
+
 	contentTypeJSON   = "application/json"
 	contentTypeBinary = "application/octet-stream"
 )
@@ -146,7 +149,9 @@ func (b *Binding) Close() error {
 	return nil
 }
 
-// Invoke dispatches an operation.
+// Invoke dispatches an operation and adds the server's host name to the
+// response's metadata. The caller only knows the component's name, so this is how
+// its trace can say which server that was.
 func (b *Binding) Invoke(ctx context.Context, req *bindings.InvokeRequest) (*bindings.InvokeResponse, error) {
 	if req == nil {
 		return nil, errors.New("ftp: nil request")
@@ -158,6 +163,19 @@ func (b *Binding) Invoke(ctx context.Context, req *bindings.InvokeRequest) (*bin
 		return nil, errors.New("ftp: binding is not initialised")
 	}
 
+	cfg, _, _ := b.snapshot()
+	resp, err := b.dispatch(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.Metadata == nil {
+		resp.Metadata = make(map[string]string, 1)
+	}
+	resp.Metadata[metadataServerAddress] = cfg.Host()
+	return resp, nil
+}
+
+func (b *Binding) dispatch(ctx context.Context, req *bindings.InvokeRequest) (*bindings.InvokeResponse, error) {
 	switch req.Operation {
 	case bindings.CreateOperation:
 		return b.create(ctx, req)
