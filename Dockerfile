@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=locked \
       -ldflags="-s -w -X main.version=${VERSION}" \
       -o /out/ftp-binding ./cmd/ftp-binding
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG VERSION=dev
 
